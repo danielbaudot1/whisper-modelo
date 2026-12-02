@@ -15,12 +15,12 @@ jobs:
     strategy:
       matrix:
         include:
-          - repo: onnx-community/whisper-large-v3-turbo
-            tag: onnx-turbo
+          - repo: onnx-community/whisper-large-v3-turbo_timestamped
+            tag: onnx-turbo-ts
             enc: encoder_model_q4f16.onnx
             dec: decoder_model_merged_q4f16.onnx
-          - repo: onnx-community/whisper-small
-            tag: onnx-small
+          - repo: onnx-community/whisper-small_timestamped
+            tag: onnx-small-ts
             enc: encoder_model_quantized.onnx
             dec: decoder_model_merged_quantized.onnx
     steps:
