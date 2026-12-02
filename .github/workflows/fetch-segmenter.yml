@@ -1,0 +1,33 @@
+name: Publicar modelo de segmentación de personas (MediaPipe)
+
+on:
+  push:
+    paths:
+      - .github/workflows/fetch-segmenter.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar modelos de Google
+        run: |
+          mkdir m && cd m
+          curl -fL --retry 3 -o selfie_multiclass_256x256.tflite \
+            https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+          curl -fL --retry 3 -o selfie_segmenter.tflite \
+            https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite
+          ls -l
+          sha256sum * > SHA256SUMS.txt
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd m
+          gh release delete segmentador --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create segmentador --repo "$GITHUB_REPOSITORY" \
+            --title "MediaPipe selfie segmenter" \
+            --notes "Copia de los modelos de segmentación de personas de MediaPipe (Apache 2.0) para el panel de reels." *
