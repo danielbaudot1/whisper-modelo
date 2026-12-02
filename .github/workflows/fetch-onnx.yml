@@ -1,0 +1,48 @@
+name: Publicar modelos Whisper ONNX (navegador)
+
+on:
+  push:
+    paths:
+      - .github/workflows/fetch-onnx.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - repo: onnx-community/whisper-large-v3-turbo
+            tag: onnx-turbo
+            enc: encoder_model_q4f16.onnx
+            dec: decoder_model_merged_q4f16.onnx
+          - repo: onnx-community/whisper-small
+            tag: onnx-small
+            enc: encoder_model_quantized.onnx
+            dec: decoder_model_merged_quantized.onnx
+    steps:
+      - name: Descargar desde Hugging Face
+        run: |
+          mkdir m && cd m
+          base=https://huggingface.co/${{ matrix.repo }}/resolve/main
+          for f in config.json generation_config.json preprocessor_config.json tokenizer.json tokenizer_config.json; do
+            curl -fL --retry 3 -o "$f" "$base/$f"
+          done
+          curl -fL --retry 3 -o "${{ matrix.enc }}" "$base/onnx/${{ matrix.enc }}"
+          curl -fL --retry 3 -o "${{ matrix.dec }}" "$base/onnx/${{ matrix.dec }}"
+          ls -l
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd m
+          gh release delete ${{ matrix.tag }} --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create ${{ matrix.tag }} --repo "$GITHUB_REPOSITORY" \
+            --title "${{ matrix.repo }} (ONNX)" \
+            --notes "Copia de ${{ matrix.repo }} para el panel de reels." \
+            *
