@@ -1,0 +1,34 @@
+name: Generar audio de prueba en español
+
+on:
+  push:
+    paths:
+      - .github/workflows/sample-audio.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sintetizar voz con Piper
+        run: |
+          pip install -q piper-tts
+          mkdir v && cd v
+          base=https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium
+          curl -fL -o voz.onnx "$base/es_ES-davefx-medium.onnx"
+          curl -fL -o voz.onnx.json "$base/es_ES-davefx-medium.onnx.json"
+          cat > texto.txt <<'TXT'
+          Hola, soy Daniel. Hoy os quiero enseñar tres trucos para escribir mejor vuestras historias de fantasía. El primero es empezar siempre por el conflicto. El segundo, eh, es conocer muy bien a vuestro villano. Y el tercero es leer en voz alta todo lo que escribís.
+          TXT
+          python -m piper -m voz.onnx -f muestra.wav < texto.txt
+          ls -l
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd v
+          gh release delete muestra --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create muestra --repo "$GITHUB_REPOSITORY" --title "Audio de prueba" --notes "Voz sintética para pruebas." muestra.wav texto.txt
