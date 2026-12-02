@@ -24,6 +24,10 @@ jobs:
           Hola, soy Daniel. Hoy os quiero enseñar tres trucos para escribir mejor vuestras historias de fantasía. El primero es empezar siempre por el conflicto. El segundo, eh, es conocer muy bien a vuestro villano. Y el tercero es leer en voz alta todo lo que escribís.
           TXT
           python -m piper -m voz.onnx -f muestra.wav < texto.txt
+          cat > texto2.txt <<'TXT'
+          Hoy os quiero enseñar, hoy os quiero enseñar tres trucos para escribir fantasía. El primero es empezar por el conflicto, corta, corta. El primero es empezar siempre por el conflicto.
+          TXT
+          python -m piper -m voz.onnx -f muestra2.wav < texto2.txt
           ls -l
       - name: Publicar
         env:
@@ -31,4 +35,4 @@ jobs:
         run: |
           cd v
           gh release delete muestra --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create muestra --repo "$GITHUB_REPOSITORY" --title "Audio de prueba" --notes "Voz sintética para pruebas." muestra.wav texto.txt
+          gh release create muestra --repo "$GITHUB_REPOSITORY" --title "Audio de prueba" --notes "Voz sintética para pruebas." muestra.wav texto.txt muestra2.wav texto2.txt
