@@ -1,0 +1,35 @@
+name: Publicar modelo faster-whisper-small
+
+on:
+  push:
+    paths:
+      - .github/workflows/fetch-model.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar modelo desde Hugging Face
+        run: |
+          mkdir model && cd model
+          base=https://huggingface.co/Systran/faster-whisper-small/resolve/main
+          for f in model.bin config.json tokenizer.json vocabulary.txt; do
+            curl -fL --retry 3 -o "$f" "$base/$f"
+          done
+          ls -l
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Crear release v1 con los archivos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd model
+          gh release delete v1 --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create v1 --repo "$GITHUB_REPOSITORY" \
+            --title "faster-whisper-small" \
+            --notes "Copia de Systran/faster-whisper-small (licencia MIT) para uso en Claude." \
+            model.bin config.json tokenizer.json vocabulary.txt SHA256SUMS.txt
